@@ -1,0 +1,149 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: ludo-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ludo_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ludo_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-ludo_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ludo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ludo_admin -d ludo_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: ludo-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ludo-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  user-service:
+    build:
+      context: ./services
+      dockerfile: user-service/Dockerfile
+    container_name: ludo-user-service
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=${POSTGRES_USER:-ludo_admin}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-ludo_secret_2026}
+      - DB_NAME=${POSTGRES_DB:-ludo_db}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ludo-network
+    restart: unless-stopped
+
+  lobby-service:
+    build:
+      context: ./services
+      dockerfile: lobby-service/Dockerfile
+    container_name: ludo-lobby-service
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=${POSTGRES_USER:-ludo_admin}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-ludo_secret_2026}
+      - DB_NAME=${POSTGRES_DB:-ludo_db}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ludo-network
+    restart: unless-stopped
+
+  game-service:
+    build:
+      context: ./services
+      dockerfile: game-service/Dockerfile
+    container_name: ludo-game-service
+    ports:
+      - "3003:3003"
+    environment:
+      - PORT=3003
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=${POSTGRES_USER:-ludo_admin}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-ludo_secret_2026}
+      - DB_NAME=${POSTGRES_DB:-ludo_db}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ludo-network
+    restart: unless-stopped
+
+  wallet-service:
+    build:
+      context: ./services
+      dockerfile: wallet-service/Dockerfile
+    container_name: ludo-wallet-service
+    ports:
+      - "3004:3004"
+    environment:
+      - PORT=3004
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=${POSTGRES_USER:-ludo_admin}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-ludo_secret_2026}
+      - DB_NAME=${POSTGRES_DB:-ludo_db}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ludo-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  ludo-network:
+    driver: bridge

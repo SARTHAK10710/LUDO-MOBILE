@@ -1,0 +1,47 @@
+# Core Ignores
+node_modules/
+.env
+*.log
+*.tmp
+*.local
+dist/
+build/
+coverage/
+.vscode/
+.DS_Store
+
+# Mobile App Ignores
+mobile/node_modules/
+mobile/android/app/build/
+mobile/android/.gradle/
+mobile/android/.idea/
+mobile/ios/build/
+mobile/ios/Pods/
+mobile/ios/.xcode.env.local
+mobile/ios/DerivedData/
+mobile/android/app/google-services.json
+mobile/android/app/debug.keystore
+mobile/ios/GoogleService-Info.plist
+
+# Services Ignores
+services/**/node_modules/
+services/**/.env
+services/**/dist/
+services/**/build/
+services/shared/serviceAccountKey.json
+
+# Secrets & Keys
+*.pem
+*.p12
+*.crt
+*.key
+*.pub
+*secret*.json
+*credentials*.json
+*serviceAccount*.json
+.env*
+! .env.example
+
+# Temporary files
+*.swp
+*.lock
