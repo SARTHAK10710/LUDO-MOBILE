@@ -40,71 +40,55 @@ ludo-multiplayer/
 
 ### Prerequisites
 - Node.js 18+
-- PostgreSQL 17+
-- Redis 7+
 - Docker & Docker Compose
 - React Native CLI
+- Ngrok (for remote testing)
 
-### Database Setup
+### 1. Secret Configuration (Required)
+Since security files are ignored by git, you must create them manually:
+
+1.  **Backend `.env`**: Create a `.env` in the root:
+    ```env
+    # Firebase
+    FIREBASE_PROJECT_ID=ludo-c21f9
+    # Postgres
+    DB_HOST=postgres
+    DB_PORT=5432
+    DB_USER=ludo_admin
+    DB_PASSWORD=ludo_secret_2026
+    DB_NAME=ludo_db
+    # Redis
+    REDIS_HOST=redis
+    REDIS_PORT=6379
+    ```
+2.  **Service Account**: Add `serviceAccountKey.json` to `services/shared/`.
+3.  **Mobile Env**: Update `mobile/src/config/env.js` with your Ngrok/Localhost URL.
+
+### 2. Running the Backend
 ```bash
-# Create database
-psql -U postgres -c "CREATE DATABASE ludo_db"
+# 1. Start Docker containers
+docker compose up -d
 
-# Run schema
-psql -U postgres -d ludo_db -f database/init.sql
+# 2. Start API Gateway (Required for Tunneling)
+node gateway.js
 ```
 
-### Running with Docker
-```bash
-docker compose up --build
-```
+### 3. Testing with Friends (Remote)
+To play with someone on another network:
+1.  Run the **Gateway**: `node gateway.js`
+2.  Start **Ngrok**: `ngrok http 3000`
+3.  Give your friend the Ngrok URL and update it in your `mobile/src/config/env.js`.
 
-### Running Services Individually
-```bash
-# Install dependencies for each service
-cd services/user-service && npm install
-cd services/lobby-service && npm install
-cd services/game-service && npm install
-cd services/wallet-service && npm install
-
-# Start each service
-cd services/user-service && npm start
-cd services/lobby-service && npm start
-cd services/game-service && npm start
-cd services/wallet-service && npm start
-```
-
-### React Native App
+### 4. Running the App
 ```bash
 cd mobile
 npm install
 npx react-native run-android  # or run-ios
 ```
 
-## API Endpoints
-
-### User Service (Port 3001)
-- `POST /api/users/register` - Register after Firebase signup
-- `GET /api/users/profile` - Get current user profile
-- `PUT /api/users/profile` - Update profile
-- `GET /api/users/leaderboard` - Top 50 players
-- `GET /api/users/match-history` - Match history
-
-### Lobby Service (Port 3002)
-- `POST /api/lobby/create` - Create a room
-- `POST /api/lobby/join/:roomCode` - Join room by code
-- `GET /api/lobby/rooms` - List available rooms
-- `POST /api/lobby/matchmake` - Auto matchmaking
-
-### Wallet Service (Port 3004)
-- `GET /api/wallet/balance` - Get balance
-- `POST /api/wallet/credit` - Add coins
-- `POST /api/wallet/debit` - Deduct coins
-- `GET /api/wallet/transactions` - Transaction history
-
-### Game Service (Port 3003) - Socket.IO Events
-- `game:join` - Join game room
-- `game:roll-dice` - Roll dice
-- `game:move-token` - Move a token
-- `game:state` - Game state broadcast
-- `game:turn` - Turn notification
+## API Gateway (Port 3000)
+All microservices are unified through the gateway:
+- `/api/users/*` -> User Service (3001)
+- `/api/lobby/*` -> Lobby Service (3002)
+- `/api/wallet/*` -> Wallet Service (3004)
+- `/*` -> Game Service (3003) (Socket.IO + Active Games)
